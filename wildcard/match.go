@@ -17,6 +17,8 @@
 
 package wildcard
 
+import "strings"
+
 // MatchSimple - finds whether the text matches/satisfies the pattern string.
 // supports '*' wildcard in the pattern and ? for single characters.
 // Only difference to Match is that `?` at the end is optional,
@@ -47,26 +49,89 @@ func Match(pattern, name string) (matched bool) {
 	return deepMatchRune(name, pattern, false)
 }
 
+// deepMatchRune reports whether str matches pattern. A '?' matches one
+// byte; with simple set, a '?' met once str is used up ends the match as
+// a success, whatever follows it in the pattern. A '*' matches any run of
+// bytes, and a trailing '*' matches any rest.
+//
+// The search keeps the semantics of the recursive matcher it replaces, but
+// remembers, for every star, the earliest position from which the rest of
+// the pattern is known not to match. Each (position, star) pair is then
+// tried at most once, so a pattern of M bytes is matched against a name of
+// N bytes in O(N*M) steps rather than in time that grows exponentially with
+// the number of stars.
 func deepMatchRune(str, pattern string, simple bool) bool {
-	for len(pattern) > 0 {
-		switch pattern[0] {
+	m := matcher{str: str, pattern: pattern, simple: simple}
+	if stars := strings.Count(pattern, "*"); stars > 1 {
+		// A star reached a second time needs the record; with one star
+		// the search reaches it once at most.
+		if stars <= len(m.buf) {
+			m.failedFrom = m.buf[:stars]
+		} else {
+			m.failedFrom = make([]int, stars)
+		}
+		for k := range m.failedFrom {
+			m.failedFrom[k] = len(str) + 1
+		}
+	}
+	return m.matchFrom(0, 0, 0)
+}
+
+// matcher holds one match of a name against a pattern.
+type matcher struct {
+	str, pattern string
+	simple       bool
+	// failedFrom[k] is the smallest position i for which str[i:] is known
+	// not to match the pattern from its k-th star (counted from 0) on;
+	// len(str)+1 while no such position is known. A star matches more of
+	// str as the position falls, so every later position fails as well.
+	failedFrom []int
+	buf        [8]int
+}
+
+// matchFrom reports whether str[i:] matches pattern[j:], where k stars
+// precede position j in the pattern. A true result anywhere is the result
+// of the whole match: the search only ever chooses between alternatives.
+func (m *matcher) matchFrom(i, j, k int) bool {
+	for j < len(m.pattern) {
+		switch m.pattern[j] {
+		case '*':
+			if j == len(m.pattern)-1 {
+				return true // Pattern ends with this star
+			}
+			return m.matchStar(i, j, k)
+		case '?':
+			if i == len(m.str) {
+				return m.simple
+			}
 		default:
-			if len(str) == 0 || str[0] != pattern[0] {
+			if i == len(m.str) || m.str[i] != m.pattern[j] {
 				return false
 			}
-		case '?':
-			if len(str) == 0 {
-				return simple
-			}
-		case '*':
-			return len(pattern) == 1 || // Pattern ends with this star
-				deepMatchRune(str, pattern[1:], simple) || // Matches next part of pattern
-				(len(str) > 0 && deepMatchRune(str[1:], pattern, simple)) // Continue searching forward
 		}
-		str = str[1:]
-		pattern = pattern[1:]
+		i++
+		j++
 	}
-	return len(str) == 0 && len(pattern) == 0
+	return i == len(m.str)
+}
+
+// matchStar reports whether str[i:] matches pattern[j:], where pattern[j]
+// is the k-th star and not the last byte of the pattern: the star takes
+// str[i:t] for some t, and str[t:] must match the rest.
+func (m *matcher) matchStar(i, j, k int) bool {
+	limit := len(m.str) + 1
+	if m.failedFrom != nil {
+		limit = m.failedFrom[k]
+	}
+	for t := i; t < limit; t++ {
+		if m.matchFrom(t, j+1, k+1) {
+			return true
+		}
+	}
+	if m.failedFrom != nil && i < limit {
+		m.failedFrom[k] = i
+	}
+	return false
 }
 
 // MatchAsPatternPrefix matches text as a prefix of the given pattern. Examples:
