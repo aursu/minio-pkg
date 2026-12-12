@@ -41,7 +41,7 @@ principals (`policy/principal.go`), `StringLike` conditions
 (`policy/condition/stringfunc.go`) and CORS origins (`cors/cors.go`).
 aursu/minio itself calls `wildcard.Match` in 12 files.
 
-Measured on aursu/minio `RELEASE.2026-12-11T00-00-00Z-aursu.14`, four
+Measured on aursu/minio `RELEASE.2026-12-11T23-52-10Z.aursu.14`, four
 drives on one host, `--cpus 2`, 2026-12-12:
 
 - A user with `readwrite` on a bucket sets a bucket policy whose `Allow`
@@ -55,6 +55,12 @@ drives on one host, `--cpus 2`, 2026-12-12:
   meanwhile.
 - The policy is stored with the bucket, so a restart does not end it.
   Anyone may send the GETs once the policy allows anonymous access.
+
+The live check in aursu/minio (`fork/test/exploits/policy-wildcard-cpu`,
+its note 141) gives, with this fork: 403 after 0.005 s for 6, 8 and 10
+stars, 403 after at most 0.005 s for the four 14-star GETs, and 0.07 % CPU
+20 s later; aursu.14 gave 0.122, 2.001 and 19.889 s, four timeouts and
+200.72 %.
 
 The same pattern costs the new search about 0.1 ms for a name of 1024
 bytes and 20 stars (`BenchmarkMatchStarChain`).
