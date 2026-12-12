@@ -2,9 +2,9 @@ name: Go
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'aursu/**']
   pull_request:
-    branches: [main]
+    branches: [main, 'aursu/**']
 
 # This ensures that previous jobs for the PR are canceled when the PR is
 # updated.
