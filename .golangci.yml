@@ -20,10 +20,12 @@ linters:
         text: "should have a package comment"
       - path: (.+)\.go$
         text: "ST1005"
+      # Newer staticcheck names the deprecated object in full
+      # (github.com/go-ldap/ldap/v3.Dial, (net.Error).Temporary).
       - path: ldap/ldap.go$
-        text: "SA1019: ldap.Dial(TLS)?"
+        text: "SA1019: (ldap|github.com/go-ldap/ldap/v3).Dial(TLS)?"
       - path: sftp/sftp.go$
-        text: "SA1019: ne.Temporary"
+        text: "SA1019: (ne|\\(net.Error\\)).Temporary"
     paths:
       - third_party$
       - builtin$

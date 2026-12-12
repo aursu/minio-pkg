@@ -31,7 +31,27 @@ between alternatives), so only failures need recording.
 
 `CI`: `go.yml` also runs for `aursu/**` branches and pull requests, and the
 Makefile installs golangci-lint v2.15.0 (the version aursu/minio uses)
-instead of whatever its `master` install script fetches on the day.
+instead of whatever its `master` install script fetches on the day. The
+install script is taken from the same tag, as in aursu/minio: the one on
+golangci-lint `master` rejects the v2.15.0 tarball ("hash_sha256_verify
+checksum … did not verify", the first PR run, 2026-12-12), while the
+`v2.15.0` script installs it.
+
+v3.1.3 had last been linted by an older golangci-lint, and v2.15.0 finds
+five things in code this fork does not otherwise touch. Neither change
+alters the compiled code:
+
+- `ldap/validation.go`: the gofmt of Go 1.27 indents the composite literals
+  of a two-value `return` one level less; the file is reformatted, whitespace
+  only.
+- `.golangci.yml`: upstream already excludes the deprecated
+  `ldap.Dial`/`ldap.DialTLS` and `ne.Temporary` (SA1019). Newer staticcheck
+  names them `github.com/go-ldap/ldap/v3.Dial` and `(net.Error).Temporary`,
+  so the two exclusion patterns accept both forms. Replacing the calls would
+  change LDAP and SFTP behaviour, which is not this branch's business.
+
+`make test` on media-gw (golang 1.27.5, 2026-12-12): `0 issues`, 22
+packages `ok` under `-race`.
 
 ## Why
 
