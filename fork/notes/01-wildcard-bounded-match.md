@@ -53,6 +53,14 @@ alters the compiled code:
 `make test` on media-gw (golang 1.27.5, 2026-12-12): `0 issues`, 22
 packages `ok` under `-race`.
 
+Go: `go.mod`'s `toolchain` line is `go1.27.5` (was `go1.23.6`) and `go.yml`
+takes its Go from `go.mod` (`setup-go@v6`, `go-version-file`), as aursu/minio
+does. The upstream matrix tested Go 1.23, a compiler this code is never built
+with: in a dependency the `toolchain` line is ignored, and aursu/minio's
+`go1.27.5` compiles it. The `go 1.23.0` line, the minimum for importers,
+stays. `ldap.yaml` and `vulncheck.yml` still name Go 1.23, but they run only
+for `main`/`master`, which this fork does not use.
+
 ## Why
 
 Every policy check matches with this package: resources and actions of
