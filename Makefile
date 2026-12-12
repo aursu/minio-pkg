@@ -4,9 +4,13 @@ GOOS := $(shell go env GOOS)
 
 all: test
 
+# Pinned, and the install script comes from the same tag: the script on
+# golangci-lint master does not verify the v2.15.0 tarball's checksum.
+GOLANGCI_VERSION ?= v2.15.0
+
 getdeps:
 	@mkdir -p ${GOPATH}/bin
-	@echo "Installing golangci-lint" && curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b $(GOPATH)/bin
+	@echo "Installing golangci-lint $(GOLANGCI_VERSION)" && curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/$(GOLANGCI_VERSION)/install.sh | sh -s -- -b $(GOPATH)/bin $(GOLANGCI_VERSION)
 
 lint: getdeps
 	@echo "Running $@ check"
