@@ -18,6 +18,7 @@
 package policy
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -28,6 +29,8 @@ func TestActionIsObjectAction(t *testing.T) {
 	}{
 		{AbortMultipartUploadAction, true},
 		{DeleteObjectAction, true},
+		{ForceDeleteObjectAction, true},
+		{ForceDeleteBucketAction, false},
 		{GetObjectAction, true},
 		{ListMultipartUploadPartsAction, true},
 		{PutObjectAction, true},
@@ -50,6 +53,7 @@ func TestActionIsValid(t *testing.T) {
 	}{
 		{PutObjectAction, true},
 		{AbortMultipartUploadAction, true},
+		{ForceDeleteObjectAction, true},
 		{Action("foo"), false},
 	}
 
@@ -59,5 +63,35 @@ func TestActionIsValid(t *testing.T) {
 		if testCase.expectedResult != result {
 			t.Fatalf("case %v: expected: %v, got: %v", i+1, testCase.expectedResult, result)
 		}
+	}
+}
+
+// TestForceDeleteObjectPolicy checks that a policy may name the object
+// force-delete action on object resources, that s3:* covers it, and that a
+// deny on a prefix applies to it like to any object action.
+func TestForceDeleteObjectPolicy(t *testing.T) {
+	const doc = `{"Version":"2012-10-17","Statement":[
+ {"Effect":"Allow","Action":["s3:ForceDeleteObject"],"Resource":["arn:aws:s3:::bkt/*"]},
+ {"Effect":"Deny","Action":["s3:ForceDeleteObject"],"Resource":["arn:aws:s3:::bkt/protected*"]}
+]}`
+	p, err := ParseConfig(strings.NewReader(doc))
+	if err != nil {
+		t.Fatalf("policy with s3:ForceDeleteObject rejected: %v", err)
+	}
+	for _, tc := range []struct {
+		object string
+		want   bool
+	}{
+		{"doc", true},
+		{"protected", false},
+		{"protected/a", false},
+	} {
+		got := p.IsAllowed(Args{Action: ForceDeleteObjectAction, BucketName: "bkt", ObjectName: tc.object})
+		if got != tc.want {
+			t.Errorf("force-delete of %q: allowed %v, want %v", tc.object, got, tc.want)
+		}
+	}
+	if !Action(AllActions).Match(ForceDeleteObjectAction) {
+		t.Error("s3:* does not cover s3:ForceDeleteObject")
 	}
 }

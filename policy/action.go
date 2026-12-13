@@ -41,6 +41,11 @@ const (
 	// is specified.
 	ForceDeleteBucketAction = "s3:ForceDeleteBucket"
 
+	// ForceDeleteObjectAction - DeleteObject Rest API action when
+	// x-minio-force-delete flag is specified: removes every version of the
+	// object and every object under "<object>/".
+	ForceDeleteObjectAction = "s3:ForceDeleteObject"
+
 	// DeleteBucketPolicyAction - DeleteBucketPolicy Rest API action.
 	DeleteBucketPolicyAction = "s3:DeleteBucketPolicy"
 
@@ -216,6 +221,7 @@ var supportedActions = map[Action]struct{}{
 	CreateBucketAction:                     {},
 	DeleteBucketAction:                     {},
 	ForceDeleteBucketAction:                {},
+	ForceDeleteObjectAction:                {},
 	DeleteBucketPolicyAction:               {},
 	DeleteBucketCorsAction:                 {},
 	DeleteObjectAction:                     {},
@@ -279,6 +285,7 @@ var supportedObjectActions = map[Action]struct{}{
 	AllActions:                           {},
 	AbortMultipartUploadAction:           {},
 	DeleteObjectAction:                   {},
+	ForceDeleteObjectAction:              {},
 	GetObjectAction:                      {},
 	ListMultipartUploadPartsAction:       {},
 	PutObjectAction:                      {},
@@ -375,6 +382,8 @@ func createActionConditionKeyMap() ActionConditionKeyMap {
 			append([]condition.Key{
 				condition.S3VersionID.ToKey(),
 			}, commonKeys...)...),
+
+		ForceDeleteObjectAction: condition.NewKeySet(commonKeys...),
 
 		GetBucketLocationAction: condition.NewKeySet(commonKeys...),
 
