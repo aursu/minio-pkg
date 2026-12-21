@@ -164,4 +164,16 @@ func TestGetEnv(t *testing.T) {
 	if v := Get("_TEST_ENV", "value"); v != "value-new" {
 		t.Fatalf("Expected 'value-new', but got %s", v)
 	}
+
+	// Values that start with "env" but are not env:// or env+tls:// URLs
+	// are values (fork note 03).
+	for _, val := range []string{"envuser", "env", "environment-secret", "env+tls", "env:x", "env+tlsfoo"} {
+		t.Setenv("_TEST_ENV", val)
+		if v := Get("_TEST_ENV", "value"); v != val {
+			t.Errorf("Expected %q, but got %q", val, v)
+		}
+		if v, _, _, err := LookupEnv("_TEST_ENV"); v != val || err != nil {
+			t.Errorf("LookupEnv: expected %q, nil; got %q, %v", val, v, err)
+		}
+	}
 }
