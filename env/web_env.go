@@ -175,7 +175,11 @@ func Environ() []string {
 // In this case, it also returns the credentials username and password
 func LookupEnv(key string) (string, string, string, error) {
 	v, ok := os.LookupEnv(key)
-	if ok && strings.HasPrefix(v, webEnvScheme) {
+	// Only a value that is an env:// or env+tls:// URL is fetched from a
+	// remote server. Any other value starting with "env" ("envuser") is
+	// the value itself; it used to fail the URL parse and come back empty,
+	// so env.Get returned the default instead (fork note 03).
+	if ok && (strings.HasPrefix(v, webEnvScheme+"://") || strings.HasPrefix(v, webEnvSchemeSecure+"://")) {
 		// If env value starts with `env*://`
 		// continue to parse and fetch from remote
 		var err error
