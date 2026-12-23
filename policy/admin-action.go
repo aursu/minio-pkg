@@ -243,6 +243,7 @@ var supportedAdminActions = map[AdminAction]struct{}{
 	ServerInfoAdminAction:            {},
 	HealthInfoAdminAction:            {},
 	BandwidthMonitorAction:           {},
+	InspectDataAction:                {},
 	ServerUpdateAdminAction:          {},
 	ServiceRestartAdminAction:        {},
 	ServiceStopAdminAction:           {},
@@ -291,6 +292,8 @@ var supportedAdminActions = map[AdminAction]struct{}{
 	ExportBucketMetadataAction: {},
 	ExportIAMAction:            {},
 	ImportIAMAction:            {},
+
+	ForceUnlockAdminAction: {},
 
 	ListBatchJobsAction:    {},
 	DescribeBatchJobAction: {},
