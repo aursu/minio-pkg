@@ -23,6 +23,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/google/uuid"
 	"github.com/minio/minio-go/v7/pkg/s3utils"
 	"github.com/minio/minio-go/v7/pkg/set"
 	"github.com/minio/pkg/v3/wildcard"
@@ -40,6 +41,18 @@ func substitute(values map[string][]string) func(string) string {
 	}
 }
 
+// canonicalVersionID writes a version ID as the server does: a UUID in its
+// lower-case hyphenated form, any other value as given. A UUID written with
+// upper case, braces or a "urn:uuid:" prefix names the same version, and the
+// server compares the request's value in this form (fork note 05).
+func canonicalVersionID(v string) string {
+	v = strings.TrimSpace(v)
+	if u, err := uuid.Parse(v); err == nil {
+		return u.String()
+	}
+	return v
+}
+
 type stringFunc struct {
 	n          name
 	k          Key
@@ -55,6 +68,10 @@ func (f stringFunc) eval(values map[string][]string) bool {
 	if f.ignoreCase {
 		rvalues = rvalues.ApplyFunc(strings.ToLower)
 		fvalues = fvalues.ApplyFunc(strings.ToLower)
+	}
+	if f.k.name == S3VersionID {
+		rvalues = rvalues.ApplyFunc(canonicalVersionID)
+		fvalues = fvalues.ApplyFunc(canonicalVersionID)
 	}
 	ivalues := rvalues.Intersection(fvalues)
 	if f.n.qualifier == forAllValues {
